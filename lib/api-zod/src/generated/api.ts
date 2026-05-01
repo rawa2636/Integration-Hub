@@ -446,7 +446,7 @@ export const getTraderSettingsResponseSignalExpirySecMax = 3600;
 
 export const GetTraderSettingsResponse = zod.object({
   executionMode: zod.enum(["OFF", "MANUAL", "AUTO"]),
-  tradingMode: zod.enum(["DAILY", "MID"]),
+  tradingMode: zod.enum(["SCALP", "MID", "DAILY", "LONG"]),
   riskPerTradePct: zod
     .number()
     .min(getTraderSettingsResponseRiskPerTradePctMin)
@@ -455,6 +455,7 @@ export const GetTraderSettingsResponse = zod.object({
     .number()
     .min(getTraderSettingsResponseDailyLossCapPctMin)
     .max(getTraderSettingsResponseDailyLossCapPctMax),
+  maxDrawdownPct: zod.number().min(1).max(50),
   maxOpenPositions: zod
     .number()
     .min(1)
@@ -471,6 +472,11 @@ export const GetTraderSettingsResponse = zod.object({
     .number()
     .min(getTraderSettingsResponseMinRiskRewardMin)
     .max(getTraderSettingsResponseMinRiskRewardMax),
+  minSourceScore: zod.number().min(0).max(1),
+  sessionFilterEnabled: zod.boolean(),
+  vixMaxThreshold: zod.number().min(10).max(100),
+  dxyMaxChangePct: zod.number().min(0).max(5),
+  maxHighImpactNews: zod.number().min(0).max(50),
   requireAiConfirmation: zod.boolean(),
   aiConfirmCount: zod
     .number()
@@ -488,13 +494,19 @@ export const GetTraderSettingsResponse = zod.object({
  */
 export const UpdateTraderSettingsBody = zod.object({
   executionMode: zod.enum(["OFF", "MANUAL", "AUTO"]).optional(),
-  tradingMode: zod.enum(["DAILY", "MID"]).optional(),
+  tradingMode: zod.enum(["SCALP", "MID", "DAILY", "LONG"]).optional(),
   riskPerTradePct: zod.number().optional(),
   dailyLossCapPct: zod.number().optional(),
+  maxDrawdownPct: zod.number().optional(),
   maxOpenPositions: zod.number().optional(),
   maxTradesPerDay: zod.number().optional(),
   minConfidence: zod.number().optional(),
   minRiskReward: zod.number().optional(),
+  minSourceScore: zod.number().optional(),
+  sessionFilterEnabled: zod.boolean().optional(),
+  vixMaxThreshold: zod.number().optional(),
+  dxyMaxChangePct: zod.number().optional(),
+  maxHighImpactNews: zod.number().optional(),
   requireAiConfirmation: zod.boolean().optional(),
   aiConfirmCount: zod.number().optional(),
   signalExpirySec: zod.number().optional(),
@@ -523,7 +535,7 @@ export const updateTraderSettingsResponseSignalExpirySecMax = 3600;
 
 export const UpdateTraderSettingsResponse = zod.object({
   executionMode: zod.enum(["OFF", "MANUAL", "AUTO"]),
-  tradingMode: zod.enum(["DAILY", "MID"]),
+  tradingMode: zod.enum(["SCALP", "MID", "DAILY", "LONG"]),
   riskPerTradePct: zod
     .number()
     .min(updateTraderSettingsResponseRiskPerTradePctMin)
@@ -532,6 +544,7 @@ export const UpdateTraderSettingsResponse = zod.object({
     .number()
     .min(updateTraderSettingsResponseDailyLossCapPctMin)
     .max(updateTraderSettingsResponseDailyLossCapPctMax),
+  maxDrawdownPct: zod.number().min(1).max(50),
   maxOpenPositions: zod
     .number()
     .min(1)
@@ -548,6 +561,11 @@ export const UpdateTraderSettingsResponse = zod.object({
     .number()
     .min(updateTraderSettingsResponseMinRiskRewardMin)
     .max(updateTraderSettingsResponseMinRiskRewardMax),
+  minSourceScore: zod.number().min(0).max(1),
+  sessionFilterEnabled: zod.boolean(),
+  vixMaxThreshold: zod.number().min(10).max(100),
+  dxyMaxChangePct: zod.number().min(0).max(5),
+  maxHighImpactNews: zod.number().min(0).max(50),
   requireAiConfirmation: zod.boolean(),
   aiConfirmCount: zod
     .number()

@@ -2,6 +2,7 @@ import { logger } from "../logger.js";
 import { runOneCycle, expireOldPendingSignals } from "./executor.js";
 import { getSettings, ensureSingletons } from "./account.js";
 import { ensureCycleStateRow } from "./executor.js";
+import { MODE_CONFIGS } from "./types.js";
 
 let timer: NodeJS.Timeout | null = null;
 let inFlight = false;
@@ -29,8 +30,12 @@ async function tick(): Promise<void> {
 async function loop(): Promise<void> {
   await tick();
   const settings = await getSettings();
-  const intervalSec =
-    settings.tradingMode === "DAILY" ? 300 : 180;
+  const modeConfig = MODE_CONFIGS[settings.tradingMode];
+  const intervalSec = modeConfig.updateIntervalSec;
+  logger.info(
+    { mode: settings.tradingMode, nextInSec: intervalSec },
+    "trader.scheduler.next_tick",
+  );
   timer = setTimeout(loop, intervalSec * 1000);
 }
 
@@ -38,7 +43,6 @@ export async function startTraderScheduler(): Promise<void> {
   await ensureSingletons();
   await ensureCycleStateRow();
   if (timer) clearTimeout(timer);
-  // Initial delay 15s to let server warm up
   timer = setTimeout(loop, 15_000);
   logger.info("trader.scheduler.started");
 }

@@ -9,10 +9,49 @@ import type {
 
 const AI_TIMEOUT_MS = 12_000;
 
-function buildPrompt(snapshot: NormalizedSnapshot): string {
-  const drivers = snapshot.drivers.slice(0, 6).map((d) => `- ${d}`).join("\n");
-  const macro = JSON.stringify(snapshot.macroSummary);
-  return `You are an institutional gold (XAU/USD) trading committee member.\nYou must vote on the next position direction using ONLY the structured data below.\nDo not invent facts. If data is insufficient, vote NEUTRAL.\n\nMARKET\n- spot: ${snapshot.spot}\n- atr_pct: ${snapshot.atrPct}\n- timing_state: ${snapshot.timingState ?? "n/a"}\n- timing_pressure: ${snapshot.timingPressure ?? 0}\n\nUPSTREAM SIGNAL\n- direction: ${snapshot.signalDirection}\n- confidence: ${snapshot.signalConfidence}\n- score: ${snapshot.signalScore}\n\nMACRO\n${macro}\n\nCOT speculator tilt: ${snapshot.cotTilt ?? "n/a"}\nHigh-impact news count: ${snapshot.newsHighImpactCount}\n\nDRIVERS\n${drivers}\n\nRespond with ONLY a single JSON object on one line, no prose, no markdown fences:\n{"vote":"BUY|SELL|NEUTRAL","reason":"<<= 140 chars"}`;
+function buildPrompt(snapshot: NormalizedSnapshot, proposedDirection: Direction): string {
+  const macro = snapshot.macroSummary as Record<string, unknown>;
+  const vix = (macro.vix as Record<string, unknown> | null)?.value ?? "n/a";
+  const dxy = (macro.dxy as Record<string, unknown> | null)?.value ?? "n/a";
+  const dxyChg = (macro.dxy as Record<string, unknown> | null)?.change_pct;
+  const yield10 = (macro.yield_10y as Record<string, unknown> | null)?.value ?? "n/a";
+  const yieldChg = (macro.yield_10y as Record<string, unknown> | null)?.change_pct;
+
+  const drivers = snapshot.drivers.slice(0, 5).map((d) => `  - ${d}`).join("\n");
+
+  return `You are a member of an institutional gold (XAU/USD) trading risk committee.
+Your task: vote on whether the proposed trade direction is supported by the structured data.
+Rules:
+  1. Vote ONLY on the data provided. Never invent or extrapolate.
+  2. If data is insufficient or ambiguous → vote NEUTRAL.
+  3. Return ONLY a single JSON object on one line. No prose. No markdown.
+
+MARKET DATA
+  spot: ${snapshot.spot}
+  atr_pct: ${((snapshot.atrPct ?? 0) * 100).toFixed(4)}%
+  timing_state: ${snapshot.timingState ?? "n/a"}
+  timing_pressure: ${snapshot.timingPressure ?? 0}
+
+UPSTREAM SIGNAL
+  direction: ${snapshot.signalDirection}
+  confidence: ${snapshot.signalConfidence.toFixed(3)}
+  score: ${snapshot.signalScore.toFixed(4)}
+  proposed_trade: ${proposedDirection}
+
+MACRO
+  DXY: ${dxy} (Δ ${dxyChg !== null && typeof dxyChg === "number" ? (dxyChg * 100).toFixed(3) + "%" : "n/a"})
+  10Y Yield: ${yield10} (Δ ${yieldChg !== null && typeof yieldChg === "number" ? (yieldChg * 100).toFixed(3) + "%" : "n/a"})
+  VIX: ${vix}
+
+POSITIONING
+  COT speculator tilt: ${snapshot.cotTilt ?? "n/a"}
+  High-impact news: ${snapshot.newsHighImpactCount}
+
+MARKET DRIVERS
+${drivers}
+
+Respond with exactly one JSON object — no other text:
+{"vote":"BUY|SELL|NEUTRAL","reason":"<= 150 chars, cite specific data points only>"}`;
 }
 
 interface RawAi {
@@ -69,12 +108,12 @@ async function callChatModel(
         {
           role: "system",
           content:
-            "You are a deterministic JSON-only assistant. Respond with one JSON object exactly.",
+            "You are a deterministic JSON-only risk committee AI. Output exactly one JSON object. No markdown, no prose, no explanation outside the JSON.",
         },
         { role: "user", content: prompt },
       ],
       temperature: 0,
-      max_tokens: 120,
+      max_tokens: 150,
     };
     const res = await fetch(model.endpoint, {
       method: "POST",
@@ -98,7 +137,7 @@ async function callChatModel(
       content = data.output;
     }
     return { text: content, latencyMs };
-  } catch (err) {
+  } catch {
     return { text: null, latencyMs: Date.now() - start };
   } finally {
     clearTimeout(t);
@@ -120,10 +159,11 @@ export async function aiConfirm(
   const desired = Math.max(requiredAgreements, 1);
   const models = await pickActiveChatModels(Math.max(desired, 2));
   if (models.length === 0) {
+    logger.warn("trader.ai_confirm.no_models — proceeding without AI gate");
     return { votes: [], agreeCount: 0, votersCount: 0, passed: false };
   }
 
-  const prompt = buildPrompt(snapshot);
+  const prompt = buildPrompt(snapshot, ruleDirection);
   const calls = models.map(async (m) => {
     const { text, latencyMs } = await callChatModel(m, prompt);
     let direction: AiVote["direction"] = "ABSTAIN";
@@ -157,6 +197,7 @@ export async function aiConfirm(
       voters: votes.length,
       agree: agreeCount,
       required: desired,
+      passed: agreeCount >= desired,
     },
     "trader.ai_confirm",
   );

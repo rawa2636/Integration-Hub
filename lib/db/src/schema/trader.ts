@@ -15,10 +15,16 @@ export const traderSettingsTable = pgTable("trader_settings", {
   tradingMode: text("trading_mode").notNull().default("DAILY"),
   riskPerTradePct: doublePrecision("risk_per_trade_pct").notNull().default(1),
   dailyLossCapPct: doublePrecision("daily_loss_cap_pct").notNull().default(3),
+  maxDrawdownPct: doublePrecision("max_drawdown_pct").notNull().default(8),
   maxOpenPositions: integer("max_open_positions").notNull().default(2),
   maxTradesPerDay: integer("max_trades_per_day").notNull().default(5),
   minConfidence: doublePrecision("min_confidence").notNull().default(0.6),
   minRiskReward: doublePrecision("min_risk_reward").notNull().default(1.3),
+  minSourceScore: doublePrecision("min_source_score").notNull().default(0.6),
+  sessionFilterEnabled: boolean("session_filter_enabled").notNull().default(true),
+  vixMaxThreshold: doublePrecision("vix_max_threshold").notNull().default(40),
+  dxyMaxChangePct: doublePrecision("dxy_max_change_pct").notNull().default(0.8),
+  maxHighImpactNews: integer("max_high_impact_news").notNull().default(12),
   requireAiConfirmation: boolean("require_ai_confirmation")
     .notNull()
     .default(true),
