@@ -21,6 +21,7 @@ import {
   rolloverDailyIfNeeded,
 } from "./account.js";
 import type { GateDecision, AiVote } from "./types.js";
+import { MODE_CONFIGS } from "./types.js";
 
 const SINGLETON = "singleton";
 
@@ -148,7 +149,7 @@ export async function runOneCycle(): Promise<CycleResult> {
       const lastFail = ruleEval.gates.find((g) => !g.passed);
       const reason = lastFail?.reason ?? "rule engine rejected";
       await recordCycleTimes(
-        settings.tradingMode === "DAILY" ? 300 : 180,
+        MODE_CONFIGS[settings.tradingMode].updateIntervalSec,
       );
       logger.info(
         { reason, gates: ruleEval.gates.length },
@@ -226,7 +227,7 @@ export async function runOneCycle(): Promise<CycleResult> {
         decidedAt: now,
       });
       await recordCycleTimes(
-        settings.tradingMode === "DAILY" ? 300 : 180,
+        MODE_CONFIGS[settings.tradingMode].updateIntervalSec,
       );
       return {
         ranAt,
@@ -248,7 +249,7 @@ export async function runOneCycle(): Promise<CycleResult> {
         decidedAt: now,
       });
       await recordCycleTimes(
-        settings.tradingMode === "DAILY" ? 300 : 180,
+        MODE_CONFIGS[settings.tradingMode].updateIntervalSec,
       );
       return {
         ranAt,
@@ -280,7 +281,7 @@ export async function runOneCycle(): Promise<CycleResult> {
         decidedAt: now,
       });
       await recordCycleTimes(
-        settings.tradingMode === "DAILY" ? 300 : 180,
+        MODE_CONFIGS[settings.tradingMode].updateIntervalSec,
       );
       return {
         ranAt,
@@ -299,7 +300,7 @@ export async function runOneCycle(): Promise<CycleResult> {
       ...baseRecord,
       status: "PENDING",
     });
-    await recordCycleTimes(settings.tradingMode === "DAILY" ? 300 : 180);
+    await recordCycleTimes(MODE_CONFIGS[settings.tradingMode].updateIntervalSec);
     return {
       ranAt,
       ok: true,

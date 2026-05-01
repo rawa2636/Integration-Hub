@@ -28,10 +28,16 @@ export interface SettingsState {
   tradingMode: TradingMode;
   riskPerTradePct: number;
   dailyLossCapPct: number;
+  maxDrawdownPct: number;
   maxOpenPositions: number;
   maxTradesPerDay: number;
   minConfidence: number;
   minRiskReward: number;
+  minSourceScore: number;
+  sessionFilterEnabled: boolean;
+  vixMaxThreshold: number;
+  dxyMaxChangePct: number;
+  maxHighImpactNews: number;
   requireAiConfirmation: boolean;
   aiConfirmCount: number;
   signalExpirySec: number;
